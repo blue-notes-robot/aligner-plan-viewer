@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Aligner Plan Viewer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Save the 3D treatment plan shown on my.invisalign.co.uk and view, export and import it locally. Not affiliated with Align Technology.",
   "permissions": ["storage", "unlimitedStorage"],
   "host_permissions": [

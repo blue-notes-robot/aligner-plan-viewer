@@ -17,12 +17,9 @@ site and can stop working at any time.
 Works in Chrome, Brave and Edge. You log in on Invisalign's own site as usual; the extension never
 sees your password, and your plans stay in the extension's storage in your browser.
 
-```sh
-npm install
-python3 tools/build_extension.py     # -> dist/extension
-```
-
-1. Open `chrome://extensions`, turn on *Developer mode*, choose *Load unpacked*, pick `dist/extension`.
+1. Download `aligner-plan-viewer-extension-<version>.zip` from the
+   [latest release](https://github.com/blue-notes-robot/aligner-plan-viewer/releases/latest) and unzip it.
+   Then open `chrome://extensions`, turn on *Developer mode*, choose *Load unpacked* and pick the unzipped folder.
 2. Log in at <https://my.invisalign.co.uk> and press **Save 3D plan** (bottom right).
 3. The viewer opens with your plan. The toolbar icon opens the viewer at any time.
 
@@ -34,6 +31,12 @@ Viewer controls: Upper / Both / Lower (single jaws show the biting surfaces), Le
 attachments, IPR markers, bite ramps, tooth numbers (Universal), dark mode, play / scrub through
 the aligners (arrow keys and space work too). Links can open a given view:
 `?view=front|left|right|upper|lower&stage=<number>&zoom=<factor>`.
+
+To just see what the viewer looks like, download `aligner-plan-viewer-demo.html` from the same release
+and open it: it is the viewer with a synthetic demo plan, nothing to install.
+
+To build the extension from source instead: `npm install`, then `python3 tools/build_extension.py`
+(output in `dist/extension`).
 
 Only the UK site and the EU viewer host are covered; other regions need their hosts added to
 `extension/manifest.json`, `extension/content.js` and `extension/background.js`.

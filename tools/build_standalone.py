@@ -2,7 +2,9 @@
 works offline on any device with a browser: dist/aligner-plan-viewer.html
 
 usage: npm install            (once: fetches three.js and esbuild)
-       python3 tools/build_standalone.py [out.html]
+       python3 tools/build_standalone.py [out.html] [data_dir]
+
+data_dir defaults to viewer/data; every plan listed in its plans.json is embedded.
 
 The file contains your treatment data: share it like you would share the scans themselves.
 """
@@ -21,19 +23,19 @@ def script(tag_attrs, body):
     return f"<script {tag_attrs}>{body.replace('</', '<' + chr(92) + '/')}</script>"
 
 
-def main(out=os.path.join(ROOT, "dist", "aligner-plan-viewer.html")):
+def main(out=os.path.join(ROOT, "dist", "aligner-plan-viewer.html"), data=os.path.join(VIEWER, "data")):
     esbuild = os.path.join(ROOT, "node_modules", ".bin", "esbuild")
     if not os.path.exists(esbuild):
         sys.exit("run `npm install` in the repo root first")
     js = subprocess.run([esbuild, os.path.join(VIEWER, "app.js"), "--bundle", "--format=esm", "--minify",
                          "--target=es2022", "--log-level=warning"], check=True, capture_output=True, text=True, cwd=ROOT).stdout
 
-    with open(os.path.join(VIEWER, "data", "plans.json")) as f:
+    with open(os.path.join(data, "plans.json")) as f:
         plans = json.load(f)
     from build_extension import ERROR_REPORT
     blocks = [ERROR_REPORT, script('type="application/json" id="plans-data"', json.dumps(plans))]
     for p in plans:
-        with open(os.path.join(VIEWER, "data", p["id"], "model.json")) as f:
+        with open(os.path.join(data, p["id"], "model.json")) as f:
             blocks.append(script(f'type="application/json" id="model-{p["id"]}"', f.read()))
     blocks.append(script('type="module"', js))
 
@@ -50,4 +52,4 @@ def main(out=os.path.join(ROOT, "dist", "aligner-plan-viewer.html")):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:2])
+    main(*sys.argv[1:3])

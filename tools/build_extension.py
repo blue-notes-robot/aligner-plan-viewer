@@ -32,6 +32,12 @@ def main():
                         "--target=es2022", "--log-level=warning", f"--outfile={os.path.join(OUT, out)}"], check=True, cwd=ROOT)
     for name in ("manifest.json", "content.js"):
         shutil.copy(os.path.join(ROOT, "extension", name), OUT)
+    # licences travel with the built extension: ours and those of the bundled libraries
+    shutil.copy(os.path.join(ROOT, "LICENSE"), OUT)
+    with open(os.path.join(OUT, "THIRD-PARTY-LICENSES.txt"), "w") as f:
+        for lib, lic in (("three", "LICENSE"), ("fflate", "LICENSE"), ("js-lzma", "LICENSE.txt")):
+            with open(os.path.join(ROOT, "node_modules", lib, lic)) as src:
+                f.write(f"===== {lib} =====\n{src.read().strip()}\n\n")
     with open(os.path.join(ROOT, "viewer", "index.html")) as f:
         html = f.read()
     # extension pages may not use inline or remote scripts: one bundled module instead
