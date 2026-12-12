@@ -54,7 +54,7 @@ def crown(kind, w, t, h):
     """A tooth crown in its own frame: x along the arch, y towards the cheek, z towards the biting
     surface, gum margin at z = 0, with a short closed stub below the gum."""
     stub = 3.5
-    e1, e2 = {"incisor": (0.5, 0.72), "canine": (0.8, 0.85), "premolar": (0.62, 0.8), "molar": (0.5, 0.58)}[kind]
+    e1, e2 = {"incisor": (0.5, 0.72), "canine": (0.55, 0.8), "premolar": (0.62, 0.8), "molar": (0.5, 0.58)}[kind]
     v, tris = superellipsoid(w, t, -stub, h, e1, e2)
     x, y, z = v[:, 0].copy(), v[:, 1].copy(), v[:, 2].copy()
     k = np.clip(z / h, 0, 1)
@@ -66,18 +66,20 @@ def crown(kind, w, t, h):
         z -= top * 1.7 * (1 - c)
         z -= top * 0.35 * (np.exp(-(x / (0.07 * w)) ** 2) + np.exp(-(y / (0.07 * t)) ** 2))   # grooves
     elif kind == "premolar":
-        sig = 0.2 * min(w, t)
+        sig = 0.27 * min(w, t)
         cb = np.exp(-(x ** 2 + (y - 0.24 * t) ** 2) / (2 * sig * sig))
         cl = np.exp(-(x ** 2 + (y + 0.25 * t) ** 2) / (2 * sig * sig))
-        z -= top * np.minimum(1.9 * (1 - cb), 1.9 * (1 - cl) + 0.8)
+        z -= top * np.minimum(1.5 * (1 - cb), 1.5 * (1 - cl) + 0.7)
+        z -= top * 0.05 * h * (np.abs(x) / (w / 2)) ** 2                        # cusp tip in the middle
     elif kind == "canine":
-        s = 1 - 0.45 * smooth(0.55, 1.0, k)
-        x, y = x * s, y * (1 - 0.5 * smooth(0.5, 1.0, k))
-        y = np.where(y < 0, y * (1 - 0.25 * np.sin(np.pi * k)), y)
+        z -= smooth(0.3, 1.0, k) * 0.30 * h * (np.abs(x) / (w / 2)) ** 1.5      # sloping shoulders -> pointed cusp
+        y = y * (1 - 0.6 * k ** 1.3)
+        y = np.where(y < 0, y * (1 - 0.2 * np.sin(np.pi * k)), y)
+        x = x * (0.9 + 0.1 * smooth(0.0, 0.5, k))
     else:  # incisor: a wedge that thins to the biting edge, slightly wider there
         y = y * (1 - 0.8 * k ** 1.15)
         y = np.where(y < 0, y * (1 - 0.3 * np.sin(np.pi * k)), y)          # hollow tongue side
-        x = x * (0.82 + 0.18 * smooth(0.0, 0.8, k))
+        x = x * (0.9 + 0.1 * smooth(0.0, 0.6, k))
         z -= top * 0.25 * (np.abs(x) / (w / 2)) ** 3                        # rounded corners
     if kind in ("molar", "premolar"):
         bulge = 1 + 0.07 * np.sin(np.pi * k)
@@ -92,7 +94,7 @@ def margin_loop(w, t, kind):
     pts = []
     for deg in (150, 120, 90, 60, 30, -30, -60, -90, -120, -150):
         a = np.radians(deg)
-        scallop = 0.5 - 1.5 * np.sin(a) ** 2 if deg > 0 else 0.4 - 0.9 * np.sin(a) ** 2
+        scallop = 1.9 - 2.2 * np.sin(a) ** 2 if deg > 0 else 1.6 - 1.6 * np.sin(a) ** 2   # high between teeth, low mid-face
         pts.append([0.91 * w / 2 * spow(np.cos(a), e2), 0.91 * t / 2 * spow(np.sin(a), e2), scallop])
     return np.array(pts)
 
@@ -119,12 +121,12 @@ def quat(R):
 
 
 # per side, from the midline backwards: kind, width, thickness, crown height, labial tilt (deg)
-UPPER = [("incisor", 8.6, 7.0, 10.5, 16), ("incisor", 6.6, 6.2, 9.2, 14), ("canine", 7.6, 8.0, 10.2, 8),
+UPPER = [("incisor", 8.6, 7.0, 9.4, 10), ("incisor", 6.6, 6.2, 8.2, 9), ("canine", 7.6, 8.0, 9.2, 6),
          ("premolar", 7.0, 9.0, 8.0, 0), ("premolar", 6.6, 9.0, 7.4, 0), ("molar", 10.2, 11.0, 7.0, 0), ("molar", 9.4, 10.6, 6.6, 0)]
-LOWER = [("incisor", 5.3, 5.8, 9.0, 12), ("incisor", 5.8, 6.0, 9.4, 11), ("canine", 6.8, 7.2, 10.6, 6),
+LOWER = [("incisor", 5.3, 5.8, 7.6, 8), ("incisor", 5.8, 6.0, 7.9, 8), ("canine", 6.8, 7.2, 9.0, 4),
          ("premolar", 7.0, 7.6, 8.0, 0), ("premolar", 7.1, 8.0, 7.6, 0), ("molar", 11.0, 10.4, 7.0, 0), ("molar", 10.4, 10.0, 6.6, 0)]
 # height of the biting edge per position (upper hangs down to it, lower rises to it)
-EDGE = {"upper": [-1.9, -1.4, -1.2, 0.1, 0.3, 0.4, 0.5], "lower": [0.6, 0.6, 0.9, 0.0, -0.1, -0.2, -0.1]}
+EDGE = {"upper": [-1.5, -1.1, -1.0, -0.4, -0.3, -0.2, -0.1], "lower": [0.5, 0.5, 0.8, 0.5, 0.4, 0.3, 0.4]}
 ARCH = {"upper": (29.0, 44.0, 0.0), "lower": (26.0, 39.5, 2.0)}   # half width, depth, y offset
 
 
@@ -154,8 +156,8 @@ CROWD = {
 
 def main(out):
     model = {"stages": STAGES, "teeth": [], "attachments": [], "ramps": [], "iprs": [], "meta": {"synthetic": True},
-             "jaw": {"upper": {"motion": {}, "basis": [0, 0, 0], "articulator": {}, "gingivaPlane": [0, 0, -1, 0.0150]},
-                     "lower": {"motion": {}, "basis": [0, 0, 0], "articulator": {}, "gingivaPlane": [0, 0, 1, 0.0155]}}}
+             "jaw": {"upper": {"motion": {}, "basis": [0, 0, 0], "articulator": {}, "gingivaPlane": [0, 0, -1, 0.0140]},
+                     "lower": {"motion": {}, "basis": [0, 0, 0], "articulator": {}, "gingivaPlane": [0, 0, 1, 0.0140]}}}
     ids = {}
     for arch, spec in (("upper", UPPER), ("lower", LOWER)):
         up = np.array([0, 0, -1.0 if arch == "upper" else 1.0])        # crown direction
