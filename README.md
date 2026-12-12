@@ -69,6 +69,9 @@ python3 -m http.server 8765 --bind 127.0.0.1 -d viewer    # open http://127.0.0.
 python3 tools/build_standalone.py              # optional: everything in one file, dist/aligner-plan-viewer.html
 ```
 
+No plan at hand? `python3 tools/make_demo.py viewer` writes a synthetic demo plan (made-up teeth) that
+opens at <http://127.0.0.1:8765/#demo>; the screenshots of this project use it.
+
 Each converted package becomes a plan named after the date it was exported (override with
 `convert.py <wcc> viewer <name> "<label>"`); with more than one, the viewer shows a picker. The STL
 files are in millimetres with the arches in occlusion, teeth only, for the first and last stage.
