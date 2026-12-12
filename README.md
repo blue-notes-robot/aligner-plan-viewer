@@ -78,3 +78,7 @@ files are in millimetres with the arches in occlusion, teeth only, for the first
 Treatment plans are medical data. `source/`, `viewer/data/`, `viewer/exports/` and `dist/` are
 git-ignored so that plans and built files are never committed; an exported HTML or `.wcc` file
 contains your whole plan, so share it as carefully as you would the scans themselves.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). This covers the code in this repository only, not any treatment data or third-party services it talks to.
