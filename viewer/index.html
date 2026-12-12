@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aligner Plan Viewer</title>
+<style>
+  :root { --bg:#f7f8fc; --ink:#3e3f40; --muted:#9a9b9f; --accent:#1f8fd6; --bar:#ffffff; --line:#e4e6ee; }
+  body.dark { --bg:#171717; --ink:#f2f2f2; --muted:#8c8c90; --bar:#2d2c2c; --line:#3a3a3a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.3 Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; overflow:hidden; }
+  #view { position:fixed; inset:0 0 56px 0; }
+  .toolbar { position:fixed; display:flex; gap:2px; z-index:2; }
+  #htool { top:14px; left:0; right:0; margin:0 auto; width:fit-content; max-width:calc(100% - 32px); flex-wrap:wrap; justify-content:center; }
+  #vtool { left:14px; top:0; bottom:56px; margin:auto 0; height:fit-content; flex-direction:column; }
+  .tb { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 8px; border:0; background:none; cursor:pointer;
+    color:var(--muted); font:500 12px/16px inherit; border-radius:8px; }
+  .tb svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .tb:hover { color:var(--ink); }
+  .tb.on { color:var(--accent); }
+  #player { position:fixed; left:0; right:0; bottom:0; height:56px; background:var(--bar); border-top:1px solid var(--line);
+    display:flex; align-items:center; gap:12px; padding:0 16px; z-index:2; }
+  #play { width:36px; height:36px; border-radius:50%; border:0; background:var(--accent); color:#fff; cursor:pointer; display:grid; place-items:center; flex:none; }
+  #play svg { width:16px; height:16px; fill:#fff; }
+  #barwrap { flex:1; position:relative; height:36px; display:flex; align-items:center; }
+  #stage { width:100%; accent-color:var(--accent); margin:0; position:relative; z-index:1; }
+  #ticks { position:absolute; left:8px; right:8px; top:26px; height:8px; display:flex; justify-content:space-between; pointer-events:none; }
+  #ticks i { width:1px; height:5px; background:var(--muted); opacity:.6; }
+  #ticks i.ipr { background:#e0802c; height:8px; width:2px; opacity:1; }
+  #stage-info { min-width:132px; text-align:right; font-variant-numeric:tabular-nums; flex:none; }
+  #stage-info b { font-size:16px; }
+  .ipr-label { position:fixed; transform:translate(-50%,-50%); background:#e0802c; color:#fff; font:600 11px/1 inherit;
+    padding:3px 5px; border-radius:4px; pointer-events:none; white-space:nowrap; z-index:1; }
+  .tooth-label { position:fixed; transform:translate(-50%,-50%); color:var(--ink); font:600 10px/1 inherit; opacity:.75; pointer-events:none; z-index:1; }
+  #planbar { position:fixed; left:14px; bottom:68px; z-index:2; max-width:calc(100% - 28px); display:flex; gap:6px; flex-wrap:wrap; }
+  #manage { display:flex; gap:6px; } #manage[hidden] { display:none; }
+  #plan, #planbar button { font:500 13px/1 inherit; color:var(--ink); background:var(--bar); border:1px solid var(--line); border-radius:8px; padding:7px 8px; }
+  #plan { max-width:100%; } #planbar button { cursor:pointer; } #planbar button:disabled { opacity:.45; cursor:default; }
+  #status { position:fixed; inset:0; display:grid; place-items:center; color:var(--muted); pointer-events:none; text-align:center; padding:0 24px; }
+  @media (max-width:550px) { .tb span { display:none; } #stage-info { min-width:86px; font-size:12px; } }
+</style>
+<!--IMPORTMAP-->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<!--/IMPORTMAP-->
+</head>
+<body>
+<div id="view"></div>
+<div id="status">Loading model…<noscript><br><br>This page needs JavaScript, which is switched off here. File previews (such as the iPhone Files app) do not run it: open the page in a web browser instead.</noscript></div>
+<div id="planbar">
+  <select id="plan" title="Treatment plan" hidden></select>
+  <span id="manage" hidden>
+    <button id="import" title="Add a plan from a .wcc file">Import</button>
+    <button id="export" title="Save this plan as a .wcc file">Export</button>
+    <button id="exporthtml" title="Save all plans as one self-contained web page that opens anywhere" hidden>Export HTML</button>
+    <button id="remove" title="Remove this plan from the viewer">Delete</button>
+    <input id="file" type="file" accept=".wcc,.zip" multiple hidden>
+  </span>
+</div>
+
+<div class="toolbar" id="htool">
+  <button class="tb" data-jaw="upper"><svg viewBox="0 0 24 24"><path d="M4 14c0-6 3.5-9 8-9s8 3 8 9"/><path d="M7 14v-2M10 14v-3M14 14v-3M17 14v-2"/></svg><span>Upper</span></button>
+  <button class="tb on" data-jaw="both"><svg viewBox="0 0 24 24"><path d="M4 11c0-4 3.5-7 8-7s8 3 8 7"/><path d="M4 13c0 4 3.5 7 8 7s8-3 8-7"/></svg><span>Both</span></button>
+  <button class="tb" data-jaw="lower"><svg viewBox="0 0 24 24"><path d="M4 10c0 6 3.5 9 8 9s8-3 8-9"/><path d="M7 10v2M10 10v3M14 10v3M17 10v2"/></svg><span>Lower</span></button>
+  <button class="tb" data-view="left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Left</span></button>
+  <button class="tb on" data-view="front"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg><span>Front</span></button>
+  <button class="tb" data-view="right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>Right</span></button>
+  <button class="tb on" data-feature="attachments"><svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="8" rx="2"/></svg><span>Attachments</span></button>
+  <button class="tb on" data-feature="ipr"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14M9 12h6"/></svg><span>IPR</span></button>
+  <button class="tb" data-feature="ramps"><svg viewBox="0 0 24 24"><path d="M5 17l7-10 7 10z"/></svg><span>Bite ramps</span></button>
+  <button class="tb" data-feature="numbers"><svg viewBox="0 0 24 24"><path d="M8 5l-2 14M15 5l-2 14M4 9h15M3 15h15"/></svg><span>Numbers</span></button>
+  <button class="tb" id="theme"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg><span>Dark</span></button>
+</div>
+
+<div class="toolbar" id="vtool">
+  <button class="tb" id="zin" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+  <button class="tb" id="zout" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  <button class="tb" id="zfit" title="Reset view"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<div id="player">
+  <button id="play" title="Play"><svg viewBox="0 0 16 16" id="playicon"><path d="M4 2l10 6-10 6z"/></svg></button>
+  <div id="barwrap"><input id="stage" type="range" min="0" max="20" step="0.01" value="0"><div id="ticks"></div></div>
+  <div id="stage-info">Aligner number <b id="stagenum">0</b> / <span id="stagemax">0</span></div>
+</div>
+
+<!--APP-->
+<script type="module" src="app.js"></script>
+<!--/APP-->
+</body>
+</html>

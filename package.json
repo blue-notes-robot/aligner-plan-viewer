@@ -1,0 +1,11 @@
+{
+  "name": "aligner-plan-viewer",
+  "private": true,
+  "description": "Build dependencies for the standalone viewer (tools/build_standalone.py)",
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "fflate": "^0.8.2",
+    "js-lzma": "^0.1.0",
+    "three": "0.160.0"
+  }
+}

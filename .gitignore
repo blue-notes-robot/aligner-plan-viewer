@@ -1,0 +1,10 @@
+# Personal medical data: never commit
+source/
+viewer/data/
+viewer/exports/
+*.wcc
+*.stl
+__pycache__/
+.DS_Store
+dist/
+node_modules/
