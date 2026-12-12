@@ -11,6 +11,8 @@
   const say = (text, ms) => { btn.textContent = text; if (ms) setTimeout(() => { btn.textContent = 'Save 3D plan'; btn.disabled = false; }, ms); };
 
   btn.onclick = async () => {
+    // after the extension is reloaded or updated, a page that was already open loses its link to it
+    if (!globalThis.chrome?.runtime?.id) { say('Extension was updated: reload this page, then try again', 8000); return; }
     btn.disabled = true; say('Looking for your plan…');
     try {
       const res = await fetch('/get_all_treatment_plans', { headers: { Accept: 'application/json' } });
