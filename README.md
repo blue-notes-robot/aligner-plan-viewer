@@ -4,6 +4,10 @@ Unofficial 3D viewer and exporter for your own Invisalign treatment plan. Save t
 my.invisalign.co.uk shows you, step through the aligner stages in your browser, keep older plans,
 and export them as files or as one self-contained web page.
 
+![The viewer showing a synthetic demo plan mid-treatment, side view with attachments and IPR markers](docs/demo.png)
+
+*Screenshot of the built-in synthetic demo plan (made-up teeth, not a real patient).*
+
 Not affiliated with, endorsed by or supported by Align Technology. "Invisalign" is their trademark
 and is used here only to say what this works with. It relies on undocumented behaviour of their
 site and can stop working at any time.
